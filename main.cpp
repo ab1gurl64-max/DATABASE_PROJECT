@@ -1,7 +1,7 @@
 /*
 * Program name: main.cpp
 * Author: Abigail Huijon
-* Date last updated: 12/18/2026
+* Date last updated: 12/20/2026
 * Purpose: Connects to the Literary Time Machine database
 *          and allows users to manage and retrieve data.
 */
@@ -13,8 +13,8 @@
 
 using namespace std;
 
+//displays the main menu and handles the user's menu selection
 int displaymenu() {
-    //display the main menu and handle user choices
     cout << "Please select an option (-1 to exit): " << endl;
     cout << endl << "1. Add Records " << endl;
     cout << "2. Update Records " << endl;
@@ -27,6 +27,7 @@ int displaymenu() {
     int choice = 0;
     cin >> choice;
 
+    //checks that the user enters a valid menu choice 
     while ((!cin || choice < 1 || choice > 6) && choice != -1)
 	{
 		if (!cin)
@@ -49,6 +50,7 @@ int displaymenu() {
 	return choice;
 }
 
+//collects customer information and inserts a new customer record
 void addCustomer(sqlite3 *db) {
 
     string firstName;
@@ -74,23 +76,27 @@ void addCustomer(sqlite3 *db) {
     cout << "Enter customer's shipping address: ";
     getline(cin, shippingAddress);
 
+    //SQL statement to insert a new customer into the customer table
     string customerInsertion = "INSERT into Customers "
                                 "(FirstName, LastName, Email, PhoneNumber, ShippingAddress) "
                                 "VALUES (?, ?, ?, ?, ?);";
 
-    sqlite3_stmt *stmt; //statement pointer to manage the prepared SQL statement
+    //prepares the SQL statement before inserting the customer information
+    sqlite3_stmt *stmt; 
 
    if (sqlite3_prepare_v2(db, customerInsertion.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
         cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
 		return;
    }
 
+   //binds the customer information to the SQL statement 
    sqlite3_bind_text(stmt, 1, firstName.c_str(), -1, SQLITE_TRANSIENT);
    sqlite3_bind_text(stmt, 2, lastName.c_str(), -1, SQLITE_TRANSIENT);
    sqlite3_bind_text(stmt, 3, email.c_str(), -1, SQLITE_TRANSIENT);
    sqlite3_bind_text(stmt, 4, phone.c_str(), -1, SQLITE_TRANSIENT);
    sqlite3_bind_text(stmt, 5, shippingAddress.c_str(), -1, SQLITE_TRANSIENT);
 
+   //executes the SQL statement and displays the result
    if (sqlite3_step(stmt) == SQLITE_DONE) {
     cout << "\nCustomer added successfully!" << endl;
    }
@@ -98,9 +104,11 @@ void addCustomer(sqlite3 *db) {
     cout << "Error adding customer: " << sqlite3_errmsg(db) << endl;
    }
 
+   //releases the prepard SQL statement 
    sqlite3_finalize(stmt);
 }
 
+//collects the book information and inserts a new book record 
 void addBook(sqlite3 *db) {
     string title, author, description, availabilityStatus, genre;
     double price;
@@ -122,29 +130,55 @@ void addBook(sqlite3 *db) {
     cout << "Enter price: ";
     cin >> price;
 
+    //checks that the price is a valid number greater than zero
+    if (!cin || price <= 0) {
+        cout << "Please enter a valid price greater than zero." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
     cout << "Enter publicationYear: ";
     cin >> publicationYear;
 
+    //checks that the publication year is entered as a number
+    if (!cin) {
+        cout << "Please enter a valid publication year." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
     cout << "Enter era ID: ";
     cin >> eraID;
+
+    //checks that the era ID is a positive number
+    if (!cin || eraID <= 0) {
+        cout << "Please enter a valid era ID." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
 
     cin.ignore(INT_MAX, '\n');
 
     cout << "Enter description: ";
     getline(cin, description);
 
-
+    //SQL statement to insert a new book into the Books table
     string bookInsertion = "INSERT into Books "
                                 "(Title, Author, Price, Description, AvailabilityStatus, PublicationYear, Genre, EraID) "
                                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
 
     sqlite3_stmt *stmt;
 
+    //prepares the SQL statement before inserting the book information
     if (sqlite3_prepare_v2(db, bookInsertion.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
         cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
 		return;
    }
 
+   //binds the book information to the SQL statement
     sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
    sqlite3_bind_text(stmt, 2, author.c_str(), -1, SQLITE_TRANSIENT);
    sqlite3_bind_double(stmt, 3, price);
@@ -154,17 +188,20 @@ void addBook(sqlite3 *db) {
    sqlite3_bind_text(stmt, 7, genre.c_str(), -1, SQLITE_TRANSIENT);
    sqlite3_bind_int(stmt, 8, eraID);
 
+   //executes the SQL statement and displays the result
     if (sqlite3_step(stmt) == SQLITE_DONE) {
-    cout << "\nBook added successfully!" << endl;
-   }
-   else {
-    cout << "Error adding book: " << sqlite3_errmsg(db) << endl;
-   }
+        cout << "\nBook added successfully!" << endl;
+    }
+    else {
+        cout << "Error adding book: " << sqlite3_errmsg(db) << endl;
+    }
 
-   sqlite3_finalize(stmt);
+    //releases the prepared SQL statement
+    sqlite3_finalize(stmt);
 
 }
 
+//Displays the add records submenu and calls the functions
 void addMenu(sqlite3 *db) {
 
     cout << "\nAdd Records" << endl;
@@ -178,7 +215,8 @@ void addMenu(sqlite3 *db) {
     int choice = 0;
     cin >> choice;
     
-     while ((!cin || choice < 1 || choice > 2) && choice != -1)
+    //checks that the user enters a valid submenu choice
+    while ((!cin || choice < 1 || choice > 2) && choice != -1)
 	{
 		if (!cin)
 		{
@@ -200,6 +238,7 @@ void addMenu(sqlite3 *db) {
         cin.ignore(INT_MAX, '\n');
     }
 
+    //calls the function selected by the user
     switch (choice)
     {
         case 1:
@@ -214,9 +253,196 @@ void addMenu(sqlite3 *db) {
 
 }
 
+//collects updated customer information and updates the customer record
+void updateCustomer(sqlite3 *db) {
+    int customerID;
+    string firstName;
+    string lastName;
+    string email;
+    string phone;
+    string shippingAddress;
 
-void updateCustomer(sqlite3 *db);
-void updateBook(sqlite3 *db);
+    cout << "Enter customer's ID: ";
+    cin >> customerID;
+
+    //checks that the customer ID is a valid positive number
+    if (!cin || customerID <= 0) {
+        cout << "Please enter a valid customer ID." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
+    cin.ignore(INT_MAX, '\n');
+
+    cout << "Enter customer's first name: ";
+    getline(cin, firstName);
+
+    cout << "Enter customer's last name: ";
+    getline(cin, lastName);
+
+    cout << "Enter customer's email: ";
+    getline(cin, email);
+
+    cout << "Enter customer's phone number: ";
+    getline(cin, phone);
+
+    cout << "Enter customer's shipping address: ";
+    getline(cin, shippingAddress);
+
+    //SQL statement to update the selected customer record
+    string customerUpdate = "UPDATE Customers "
+                            "SET FirstName = ?, LastName = ?, Email = ?, "
+                                "PhoneNumber = ?, ShippingAddress = ? "
+                            "WHERE CustomerID = ?;";
+
+    sqlite3_stmt *stmt; //statement pointer to manage the prepared SQL statement
+
+   if (sqlite3_prepare_v2(db, customerUpdate.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
+		return;
+   }
+
+   //binds the updated customer information to the SQL statement
+   sqlite3_bind_text(stmt, 1, firstName.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_text(stmt, 2, lastName.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_text(stmt, 3, email.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_text(stmt, 4, phone.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_text(stmt, 5, shippingAddress.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_int(stmt, 6, customerID);
+
+   //executes the update and checks whether a customer was found
+    if (sqlite3_step(stmt) == SQLITE_DONE) {
+        if (sqlite3_changes(db) > 0) {
+            cout << "\nCustomere updated successfully!" << endl;
+        }
+        else {
+            cout <<  "\nNo customer found with that ID." << endl;
+        }
+    }
+    else {
+        cout << "Error updating customer: " << sqlite3_errmsg(db) << endl;
+    }
+
+    //releases the prepared SQL statement
+   sqlite3_finalize(stmt);
+
+}
+
+//collects updated book information and updates the matching book record
+void updateBook(sqlite3 *db) {
+    string title, author, description, availabilityStatus, genre;
+    double price;
+    int publicationYear;
+    int eraID;
+    int bookID;
+
+    cout << "Enter bookID: ";
+    cin >> bookID;
+
+    //checks that the book ID is a valid positive number
+    if (!cin || bookID <= 0) {
+        cout << "Please enter a valid book ID." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
+    cin.ignore(INT_MAX, '\n');
+
+    cout << "Enter title: ";
+    getline(cin, title);
+
+    cout << "Enter author: ";
+    getline(cin, author);
+
+    cout << "Enter availability status: ";
+    getline(cin, availabilityStatus);
+
+    cout << "Enter genre: ";
+    getline(cin, genre);
+
+    cout << "Enter price: ";
+    cin >> price;
+
+    //checks that the price is a valid number greater than zero
+    if (!cin || price <= 0) {
+        cout << "Please enter a valid price greater than zero." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
+    cout << "Enter publicationYear: ";
+    cin >> publicationYear;
+
+    //checks that the publication year is entered as a number
+    if (!cin) {
+        cout << "Please enter a valid publication year." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
+    cout << "Enter era ID: ";
+    cin >> eraID;
+
+    //checks that the era ID is a positive number
+    if (!cin || eraID <= 0) {
+        cout << "Please enter a valid era ID." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
+    cin.ignore(INT_MAX, '\n');
+
+    cout << "Enter description: ";
+    getline(cin, description);
+
+    //SQL statement to update the selected book record
+    string bookUpdate = "UPDATE Books "
+                            "SET Title = ?, Author = ?, AvailabilityStatus = ?, "
+                                "Genre = ?, Price = ?, PublicationYear = ?, EraID = ?, Description = ? "
+                            "WHERE BookID = ?;";
+
+    sqlite3_stmt *stmt;
+
+    if (sqlite3_prepare_v2(db, bookUpdate.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
+		return;
+   }
+
+   //binds the updated book information to SQL statement
+    sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_text(stmt, 2, author.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_text(stmt, 3, availabilityStatus.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_text(stmt, 4, genre.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_double(stmt, 5, price);
+   sqlite3_bind_int(stmt, 6, publicationYear);
+   sqlite3_bind_int(stmt, 7, eraID);
+   sqlite3_bind_text(stmt, 8, description.c_str(), -1, SQLITE_TRANSIENT);
+   sqlite3_bind_int(stmt, 9, bookID);
+
+   //executes the update and checks whether a book was found
+    if (sqlite3_step(stmt) == SQLITE_DONE) {
+        if (sqlite3_changes(db) > 0) {
+            cout << "\nBook updated successfully!" << endl;
+        }
+        else {
+            cout << "\nNo book found with that ID." << endl;
+        }
+    }
+    else {
+        cout << "Error updating book: " << sqlite3_errmsg(db) << endl;
+    }
+
+    //releases the prepared SQL statement
+   sqlite3_finalize(stmt);
+
+}
+
+//displays the update records submenu and calls the selected function
 void updateMenu(sqlite3 *db) {
     
     cout << "\nUpdate Records" << endl;
@@ -228,6 +454,7 @@ void updateMenu(sqlite3 *db) {
     int choice = 0;
     cin >> choice;
     
+    //checks that the user enters a valid submenu choice
     while ((!cin || choice < 1 || choice > 2) && choice != -1)
 	{
 		if (!cin)
@@ -250,6 +477,7 @@ void updateMenu(sqlite3 *db) {
         cin.ignore(INT_MAX, '\n');
     }
 
+    //calls the function selected by the user
     switch (choice)
     {
         case 1:
@@ -261,144 +489,23 @@ void updateMenu(sqlite3 *db) {
         case -1:
             return;
     }
-
 }
 
-void updateCustomer(sqlite3 *db) {
-    int customerID;
-    string firstName;
-    string lastName;
-    string email;
-    string phone;
-    string shippingAddress;
-
-    cout << "Enter customer's ID: ";
-    cin >> customerID;
-
-    cin.ignore(INT_MAX, '\n');
-
-    cout << "Enter customer's first name: ";
-    getline(cin, firstName);
-
-    cout << "Enter customer's last name: ";
-    getline(cin, lastName);
-
-    cout << "Enter customer's email: ";
-    getline(cin, email);
-
-    cout << "Enter customer's phone number: ";
-    getline(cin, phone);
-
-    cout << "Enter customer's shipping address: ";
-    getline(cin, shippingAddress);
-
-    string customerUpdate = "UPDATE Customers "
-                            "SET FirstName = ?, LastName = ?, Email = ?, "
-                                "PhoneNumber = ?, ShippingAddress = ? "
-                            "WHERE CustomerID = ?;";
-
-    sqlite3_stmt *stmt; //statement pointer to manage the prepared SQL statement
-
-   if (sqlite3_prepare_v2(db, customerUpdate.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
-        cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
-		return;
-   }
-
-   sqlite3_bind_text(stmt, 1, firstName.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_text(stmt, 2, lastName.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_text(stmt, 3, email.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_text(stmt, 4, phone.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_text(stmt, 5, shippingAddress.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_int(stmt, 6, customerID);
-
-   if (sqlite3_step(stmt) == SQLITE_DONE) {
-    cout << "\nCustomer added successfully!" << endl;
-   }
-   else {
-    cout << "Error adding customer: " << sqlite3_errmsg(db) << endl;
-   }
-
-   sqlite3_finalize(stmt);
-
-}
-
-void updateBook(sqlite3 *db) {
-    string title, author, description, availabilityStatus, genre;
-    double price;
-    int publicationYear;
-    int eraID;
-    int bookID;
-
-    cout << "Enter bookID: ";
-    cin >> bookID;
-
-    cin.ignore(INT_MAX, '\n');
-
-    cout << "Enter title: ";
-    getline(cin, title);
-
-    cout << "Enter author: ";
-    getline(cin, author);
-
-    cout << "Enter availability status: ";
-    getline(cin, availabilityStatus);
-
-    cout << "Enter genre: ";
-    getline(cin, genre);
-
-    cout << "Enter price: ";
-    cin >> price;
-
-    cout << "Enter publicationYear: ";
-    cin >> publicationYear;
-
-    cout << "Enter era ID: ";
-    cin >> eraID;
-
-    cin.ignore(INT_MAX, '\n');
-
-    cout << "Enter description: ";
-    getline(cin, description);
-
-
-    string bookUpdate = "UPDATE Books "
-                            "SET Title = ?, Author = ?, AvailabilityStatus = ?, "
-                                "Genre = ?, Price = ?, PublicationYear = ?, EraID = ?, Description = ? "
-                            "WHERE BookID = ?;";
-
-    sqlite3_stmt *stmt;
-
-    if (sqlite3_prepare_v2(db, bookUpdate.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
-        cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
-		return;
-   }
-
-    sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_text(stmt, 2, author.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_text(stmt, 3, availabilityStatus.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_text(stmt, 4, genre.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_double(stmt, 5, price);
-   sqlite3_bind_int(stmt, 6, publicationYear);
-   sqlite3_bind_int(stmt, 7, eraID);
-   sqlite3_bind_text(stmt, 8, description.c_str(), -1, SQLITE_TRANSIENT);
-   sqlite3_bind_int(stmt, 9, bookID);
-
-    if (sqlite3_step(stmt) == SQLITE_DONE) {
-    cout << "\nBook updated successfully!" << endl;
-   }
-   else {
-    cout << "Error updating book: " << sqlite3_errmsg(db) << endl;
-   }
-
-   sqlite3_finalize(stmt);
-
-}
-
+//deletes a shipment record using the shipment ID entered by the user
 void deleteShipment(sqlite3 *db) {
     int shipmentID;
     cout << "Enter shipmentID: " << endl;
     cin >> shipmentID;
 
+    //checks that the shipment ID is a valid positive number
+    if (!cin || shipmentID <= 0) {
+        cout << "Please enter a valid shipment ID." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
+    //SQL statement to delete the selected shipment record
     string shipmentDelete = "DELETE FROM Shipments "
                             "WHERE ShipmentID = ?;";
 
@@ -411,16 +518,24 @@ void deleteShipment(sqlite3 *db) {
 
     sqlite3_bind_int(stmt, 1, shipmentID);
 
+    //executes the deletion and checks whether a shipment was found
     if (sqlite3_step(stmt) == SQLITE_DONE) {
-        cout << "\nShipment deleted successfully!" << endl;
+        if(sqlite3_changes(db) > 0) {
+            cout << "\nShipment deleted successfully!" << endl;
+        }
+        else {
+            cout << "\nNo shipment found with that ID." << endl;
+        }
     }
     else {
         cout << "Error deleting shipment: " << sqlite3_errmsg(db) << endl;
     }
 
+    //releases the prepared SQL statement
     sqlite3_finalize(stmt);
 }
 
+//Displays the delete records submenu and calls the selected function
 void deleteMenu(sqlite3 *db) {
     cout << "\nDelete Records" << endl;
     cout << "1. Delete Shipment" << endl;
@@ -430,6 +545,7 @@ void deleteMenu(sqlite3 *db) {
     int choice = 0;
     cin >> choice;
     
+    //checks that the user enters a valid submenu choice
     while ((!cin || choice != 1) && choice != -1)
 	{
 		if (!cin)
@@ -451,6 +567,7 @@ void deleteMenu(sqlite3 *db) {
         cin.ignore(INT_MAX, '\n');
     }
 
+    //calls the function selected by the user
     switch (choice)
     {
         case 1:
@@ -461,30 +578,56 @@ void deleteMenu(sqlite3 *db) {
     }
 }
 
+//creates a new customer order using a database transaction
 void createOrder(sqlite3 *db) {
     int customerID, orderID, bookID, quantity;
     double totalAmount, unitPrice;
 
-    //asking for order information
+    //Collects the customer ID, book ID, and quantity for the new order
     cout << "Enter customer's ID: ";
     cin >> customerID;
+
+    if(!cin) {
+        cout << "Invalid input. Please enter a number." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
 
     cout << "Enter book's ID: ";
     cin >> bookID;
 
+    if(!cin) {
+        cout << "Invalid input. Please enter a number." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
     cout << "Enter quantity: ";
     cin >> quantity;
 
+    if(!cin) {
+        cout << "Invalid input. Please enter a number." << endl;
+        cin.clear();
+        cin.ignore(INT_MAX, '\n');
+        return;
+    }
+
+    //checks that the IDs and quantity are positive numbers
     if (customerID <= 0 || bookID <= 0 || quantity <= 0) {
         cout << "Please enter valid IDs and a quantity greater than zero." << endl;
         return;
     }
 
+    //starts a transaction so all order operations can be completed together
    if (sqlite3_exec(db, "BEGIN TRANSACTION;", NULL, NULL, NULL) != SQLITE_OK) {
         cout << "Error starting transaction: " << sqlite3_errmsg(db) << endl;
         return;
    }
 
+   //retrieves the price of the selected book from the Books table
    string getPrice = "SELECT Price FROM Books WHERE BookID = ?;";
 
    sqlite3_stmt *stmt;
@@ -497,6 +640,7 @@ void createOrder(sqlite3 *db) {
 
    sqlite3_bind_int(stmt, 1, bookID);
 
+   //stores the book price or cancels the transaction if the book does not exist
    if (sqlite3_step(stmt) == SQLITE_ROW) {
         unitPrice = sqlite3_column_double(stmt,0);
    }
@@ -509,6 +653,7 @@ void createOrder(sqlite3 *db) {
 
    sqlite3_finalize(stmt);
 
+   //inserts a new order into the Orders table
    string insertOrder = "INSERT INTO Orders (CustomerID, TotalAmount, OrderStatus) "
                         "VALUES (?, ?, ?);";
 
@@ -532,10 +677,12 @@ void createOrder(sqlite3 *db) {
         return;
     }
 
-    //id of newly created order
+    //Retrieves the ID of the newly created order
     orderID = sqlite3_last_insert_rowid(db);
     sqlite3_finalize(stmt);
 
+
+    //inserts the selected book and quantity into the OrderItems table
     string insertItem = "INSERT INTO OrderItems (OrderID, BookID, Quantity, UnitPrice) "
                     "VALUES (?, ?, ?, ?);";
 
@@ -562,8 +709,10 @@ void createOrder(sqlite3 *db) {
 
     sqlite3_finalize(stmt);
 
+    //calculates the order total using the book price and quantity
     totalAmount = quantity * unitPrice;
 
+    //updates the order record with the calculated total amount
     string updateTotal = "UPDATE Orders SET TotalAmount = ? WHERE OrderID = ?;";
 
     if (sqlite3_prepare_v2(db, updateTotal.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
@@ -587,6 +736,7 @@ void createOrder(sqlite3 *db) {
 
     sqlite3_finalize(stmt);
 
+    //saves all database changes after the order operation succeed
     if (sqlite3_exec(db, "COMMIT;", NULL, NULL, NULL) != SQLITE_OK) {
         cout << "Error committing transaction: " << sqlite3_errmsg(db) << endl;
         sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
@@ -597,8 +747,9 @@ void createOrder(sqlite3 *db) {
 
 }
 
-
+//displays book information and its associated historical era using an INNER JOIN
 void viewBooksAndEras(sqlite3 *db) {
+    //retrieves book information together with the matching historical era
     string bookQuery = "SELECT Books.Title, Books.Author, Books.Price, "
                         "Historical_Eras.EraName "
                         "FROM Books "
@@ -612,6 +763,7 @@ void viewBooksAndEras(sqlite3 *db) {
 		return;
     }
 
+    //processes and displays each book returned by the query
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         string title;
         string author;
@@ -630,10 +782,12 @@ void viewBooksAndEras(sqlite3 *db) {
         cout << "-----------------------------" << endl;
     }
 
+    //releases the prepared SQL statement
     sqlite3_finalize(stmt);
 
 }
 
+//displays customer order history using multiple INNER JOIN operations
 void viewCustomerOrderHistory(sqlite3 *db) {
      string historyQuery = "SELECT Customers.FirstName, Customers.LastName, "
                           "Orders.OrderID, Books.Title, "
@@ -651,7 +805,8 @@ void viewCustomerOrderHistory(sqlite3 *db) {
         return;
     }
 
-     while (sqlite3_step(stmt) == SQLITE_ROW) {
+    //processes and displays each order item returned by the query
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
 
         string firstName;
         string lastName;
@@ -678,12 +833,13 @@ void viewCustomerOrderHistory(sqlite3 *db) {
     sqlite3_finalize(stmt);
 }
 
-
+//opens the database connection, enables foreign keys, and runs the main program menu
 int main () {
     sqlite3 *mydb; //handle for the database connection
 
 	int rc; 
 
+    //opens the literary time machine database file
 	rc = sqlite3_open("Literary_Time_Machine.db", &mydb); //open the database connection to the db file
 	
 	//check if the database connection was successful
@@ -696,6 +852,9 @@ int main () {
 	else {
 		cout << "Successfully opened database Literary_Time_Machine.db" << endl;
 	}
+    //enables foreign key enforcement to prevent references to nonexistent records
+    sqlite3_exec(mydb, "PRAGMA foreign_keys = ON;", NULL, NULL, NULL);
+
     cout << "Welcome to the Literary Time Machine" << endl;
     int choice = displaymenu();
     
@@ -733,8 +892,7 @@ int main () {
         }
     }
     
-
-
+    //closes the database connection before the program exits
     sqlite3_close(mydb);
     return 0;
 }
