@@ -213,6 +213,8 @@ void addMenu(sqlite3 *db) {
     }
 
 }
+
+
 void updateCustomer(sqlite3 *db);
 void updateBook(sqlite3 *db);
 void updateMenu(sqlite3 *db) {
@@ -317,6 +319,7 @@ void updateCustomer(sqlite3 *db) {
    }
 
    sqlite3_finalize(stmt);
+
 }
 
 void updateBook(sqlite3 *db) {
@@ -391,6 +394,291 @@ void updateBook(sqlite3 *db) {
 
 }
 
+void deleteShipment(sqlite3 *db) {
+    int shipmentID;
+    cout << "Enter shipmentID: " << endl;
+    cin >> shipmentID;
+
+    string shipmentDelete = "DELETE FROM Shipments "
+                            "WHERE ShipmentID = ?;";
+
+    sqlite3_stmt *stmt;
+
+    if (sqlite3_prepare_v2(db, shipmentDelete.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
+		return;
+    }
+
+    sqlite3_bind_int(stmt, 1, shipmentID);
+
+    if (sqlite3_step(stmt) == SQLITE_DONE) {
+        cout << "\nShipment deleted successfully!" << endl;
+    }
+    else {
+        cout << "Error deleting shipment: " << sqlite3_errmsg(db) << endl;
+    }
+
+    sqlite3_finalize(stmt);
+}
+
+void deleteMenu(sqlite3 *db) {
+    cout << "\nDelete Records" << endl;
+    cout << "1. Delete Shipment" << endl;
+    cout << "-1. Return to Main Menu" << endl;
+    cout << "Enter your choice: ";
+
+    int choice = 0;
+    cin >> choice;
+    
+    while ((!cin || choice != 1) && choice != -1)
+	{
+		if (!cin)
+		{
+			cin.clear();
+			cin.ignore(INT_MAX, '\n');
+		}
+		    cout << "That is not a valid choice." << endl << endl;
+
+        cout << "\nDelete Records" << endl;
+        cout << "1. Delete Shipment" << endl;
+        cout << "-1. Return to Main Menu" << endl;
+        cout << "Enter your choice: ";
+        
+	cin >> choice;
+    }
+
+     if (choice != -1) {
+        cin.ignore(INT_MAX, '\n');
+    }
+
+    switch (choice)
+    {
+        case 1:
+            deleteShipment(db);
+            break;
+        case -1:
+            return;
+    }
+}
+
+void createOrder(sqlite3 *db) {
+    int customerID, orderID, bookID, quantity;
+    double totalAmount, unitPrice;
+
+    //asking for order information
+    cout << "Enter customer's ID: ";
+    cin >> customerID;
+
+    cout << "Enter book's ID: ";
+    cin >> bookID;
+
+    cout << "Enter quantity: ";
+    cin >> quantity;
+
+    if (customerID <= 0 || bookID <= 0 || quantity <= 0) {
+        cout << "Please enter valid IDs and a quantity greater than zero." << endl;
+        return;
+    }
+
+   if (sqlite3_exec(db, "BEGIN TRANSACTION;", NULL, NULL, NULL) != SQLITE_OK) {
+        cout << "Error starting transaction: " << sqlite3_errmsg(db) << endl;
+        return;
+   }
+
+   string getPrice = "SELECT Price FROM Books WHERE BookID = ?;";
+
+   sqlite3_stmt *stmt;
+
+   if (sqlite3_prepare_v2(db, getPrice.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+		return;
+   }
+
+   sqlite3_bind_int(stmt, 1, bookID);
+
+   if (sqlite3_step(stmt) == SQLITE_ROW) {
+        unitPrice = sqlite3_column_double(stmt,0);
+   }
+   else {
+        cout << "Error: Book not found: " << endl;
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+        return;
+   }
+
+   sqlite3_finalize(stmt);
+
+   string insertOrder = "INSERT INTO Orders (CustomerID, TotalAmount, OrderStatus) "
+                        "VALUES (?, ?, ?);";
+
+    if (sqlite3_prepare_v2(db, insertOrder.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "Error creating order: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+        return;
+    }
+
+    sqlite3_bind_int(stmt, 1, customerID);
+    sqlite3_bind_double(stmt, 2, 0.0);
+    sqlite3_bind_text(stmt, 3, "Pending", -1, SQLITE_TRANSIENT);
+
+    if (sqlite3_step(stmt) == SQLITE_DONE) {
+        cout << "\nOrder record created successfully!" << endl;
+    }
+    else {
+        cout << "Error creating order: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+        return;
+    }
+
+    //id of newly created order
+    orderID = sqlite3_last_insert_rowid(db);
+    sqlite3_finalize(stmt);
+
+    string insertItem = "INSERT INTO OrderItems (OrderID, BookID, Quantity, UnitPrice) "
+                    "VALUES (?, ?, ?, ?);";
+
+    if (sqlite3_prepare_v2(db, insertItem.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "Error inserting order item: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+        return;
+    }
+
+    sqlite3_bind_int(stmt, 1, orderID);
+    sqlite3_bind_int(stmt, 2, bookID);
+    sqlite3_bind_int(stmt, 3, quantity);
+    sqlite3_bind_double(stmt, 4, unitPrice);
+
+    if (sqlite3_step(stmt) == SQLITE_DONE) {
+        cout << "\nOrder item inserted successfully!" <<  endl;
+    }
+    else {
+        cout << "Error inserting order item: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+        return;
+    }
+
+    sqlite3_finalize(stmt);
+
+    totalAmount = quantity * unitPrice;
+
+    string updateTotal = "UPDATE Orders SET TotalAmount = ? WHERE OrderID = ?;";
+
+    if (sqlite3_prepare_v2(db, updateTotal.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "Error updating order total: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+        return;
+    }
+
+    sqlite3_bind_double(stmt, 1, totalAmount);
+    sqlite3_bind_int(stmt, 2, orderID);
+
+    if (sqlite3_step(stmt) == SQLITE_DONE) {
+        cout << "\nOrder total updated successfully!" << endl;
+    }
+    else {
+        cout << "Error updating order total: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+        return;
+    }
+
+    sqlite3_finalize(stmt);
+
+    if (sqlite3_exec(db, "COMMIT;", NULL, NULL, NULL) != SQLITE_OK) {
+        cout << "Error committing transaction: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", NULL, NULL, NULL);
+        return;
+    }
+
+    cout << "\nOrder created successfully!" << endl;
+
+}
+
+
+void viewBooksAndEras(sqlite3 *db) {
+    string bookQuery = "SELECT Books.Title, Books.Author, Books.Price, "
+                        "Historical_Eras.EraName "
+                        "FROM Books "
+                        "JOIN Historical_Eras "
+                        "ON Books.EraID = Historical_Eras.EraID;";
+
+    sqlite3_stmt *stmt;
+
+    if (sqlite3_prepare_v2(db, bookQuery.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "There was an error: " << sqlite3_errmsg(db) << endl; 
+		return;
+    }
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        string title;
+        string author;
+        double price;
+        string eraName;
+
+        title = (const char*)sqlite3_column_text(stmt, 0);
+        author = (const char*)sqlite3_column_text(stmt, 1);
+        price = sqlite3_column_double(stmt, 2);
+        eraName = (const char*)sqlite3_column_text(stmt, 3);
+
+        cout << "Title: " << title << endl;
+        cout << "Author: " << author << endl;
+        cout << "Price: $" << price << endl;
+        cout << "Historical Era: " << eraName << endl;
+        cout << "-----------------------------" << endl;
+    }
+
+    sqlite3_finalize(stmt);
+
+}
+
+void viewCustomerOrderHistory(sqlite3 *db) {
+     string historyQuery = "SELECT Customers.FirstName, Customers.LastName, "
+                          "Orders.OrderID, Books.Title, "
+                          "OrderItems.Quantity, Orders.TotalAmount "
+                          "FROM Customers "
+                          "JOIN Orders ON Customers.CustomerID = Orders.CustomerID "
+                          "JOIN OrderItems ON Orders.OrderID = OrderItems.OrderID "
+                          "JOIN Books ON OrderItems.BookID = Books.BookID "
+                          "ORDER BY Orders.OrderID;";
+
+    sqlite3_stmt *stmt;
+
+    if (sqlite3_prepare_v2(db, historyQuery.c_str(), -1, &stmt, NULL) != SQLITE_OK) {
+        cout << "There was an error: " << sqlite3_errmsg(db) << endl;
+        return;
+    }
+
+     while (sqlite3_step(stmt) == SQLITE_ROW) {
+
+        string firstName;
+        string lastName;
+        int orderID;
+        string title;
+        int quantity;
+        double totalAmount;
+
+        firstName = (const char*)sqlite3_column_text(stmt, 0);
+        lastName = (const char*)sqlite3_column_text(stmt, 1);
+        orderID = sqlite3_column_int(stmt, 2);
+        title = (const char*)sqlite3_column_text(stmt, 3);
+        quantity = sqlite3_column_int(stmt, 4);
+        totalAmount = sqlite3_column_double(stmt, 5);
+
+        cout << "Customer: " << firstName << " " << lastName << endl;
+        cout << "Order ID: " << orderID << endl;
+        cout << "Book: " << title << endl;
+        cout << "Quantity: " << quantity << endl;
+        cout << "Order Total: $" << totalAmount << endl;
+        cout << "-----------------------------" << endl;
+    }
+
+    sqlite3_finalize(stmt);
+}
+
+
 int main () {
     sqlite3 *mydb; //handle for the database connection
 
@@ -421,16 +709,16 @@ int main () {
             updateMenu(mydb);
             break;
         case 3:
-            //delete records
+            deleteMenu(mydb);
             break;
         case 4:
-            //create a new order
+            createOrder(mydb);
             break;
         case 5:
-            //view books and historical eras
+            viewBooksAndEras(mydb);
             break;
         case 6:
-            //view customer order history 
+            viewCustomerOrderHistory(mydb);
             break;
         case -1:
             //exit 
