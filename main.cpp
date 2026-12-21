@@ -9,6 +9,7 @@
 #include <iostream>
 #include <string>
 #include <climits>
+#include <cctype>
 #include "sqlite3.h"
 
 using namespace std;
@@ -121,8 +122,23 @@ void addBook(sqlite3 *db) {
     cout << "Enter author: ";
     getline(cin, author);
 
-    cout << "Enter availability status: ";
+    cout << "Enter availability status (Available or Unavailable): ";
     getline(cin, availabilityStatus);
+
+    //converts the availabilty status to uppercase 
+    for (int i = 0; i < availabilityStatus.length(); i++) {
+        availabilityStatus[i] = toupper(static_cast<unsigned char>(availabilityStatus[i]));
+    }
+
+    //checks that the availability status is valid
+    while(availabilityStatus != "AVAILABLE" && availabilityStatus != "UNAVAILABLE") {
+        cout << "Please enter Available or Unavailable: ";
+        getline(cin, availabilityStatus);
+
+        for (int i = 0; i < availabilityStatus.length(); i++) {
+            availabilityStatus[i] = toupper(static_cast<unsigned char>(availabilityStatus[i]));
+        }
+    }
 
     cout << "Enter genre: ";
     getline(cin, genre);
@@ -314,7 +330,7 @@ void updateCustomer(sqlite3 *db) {
    //executes the update and checks whether a customer was found
     if (sqlite3_step(stmt) == SQLITE_DONE) {
         if (sqlite3_changes(db) > 0) {
-            cout << "\nCustomere updated successfully!" << endl;
+            cout << "\nCustomer updated successfully!" << endl;
         }
         else {
             cout <<  "\nNo customer found with that ID." << endl;
@@ -358,6 +374,21 @@ void updateBook(sqlite3 *db) {
 
     cout << "Enter availability status: ";
     getline(cin, availabilityStatus);
+
+    //converts the availability status to uppercase
+    for (int i = 0; i < availabilityStatus.length(); i++) {
+        availabilityStatus[i] = toupper(static_cast<unsigned char>(availabilityStatus[i]));
+    }
+
+    //checks that the availability status is valid
+    while (availabilityStatus != "AVAILABLE" && availabilityStatus != "UNAVAILABLE") {
+        cout << "Please enter Available or Unavailable: ";
+        getline(cin, availabilityStatus);
+
+        for (int i = 0; i < availabilityStatus.length(); i++) {
+            availabilityStatus[i] = toupper(static_cast<unsigned char>(availabilityStatus[i]));
+        }
+    }
 
     cout << "Enter genre: ";
     getline(cin, genre);
